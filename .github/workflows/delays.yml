@@ -12,6 +12,7 @@ on:
 
 permissions:
   contents: write
+  pages: write
 
 concurrency:
   group: delays
@@ -50,9 +51,16 @@ jobs:
         if: always()
         working-directory: out
         run: |
-          git add live
+          touch .nojekyll
+          git add live .nojekyll
           if git diff --cached --quiet; then exit 0; fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           if git rev-parse --verify HEAD > /dev/null 2>&1; then git commit -q --amend --reset-author -m "live data"; else git commit -q -m "live data"; fi
           git push -q --force origin HEAD:data
+
+      # A push made by a workflow does not publish GitHub Pages by itself, so it is asked for here.
+      - name: Publish the page
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api --method POST "repos/${GITHUB_REPOSITORY}/pages/builds" --silent
