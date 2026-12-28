@@ -6,7 +6,7 @@ param(
     [string]$TokenUrl = 'https://tdx.transportdata.tw/auth/realms/TDXConnect/protocol/openid-connect/token',
     [int]$MonthlyLimit = 2800,
     # Two timers start this script. A second start shortly after the first does not read TDX again.
-    [int]$MinimumMinutes = 10
+    [int]$MinimumMinutes = 8
 )
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
