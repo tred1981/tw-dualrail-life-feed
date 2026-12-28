@@ -4,7 +4,9 @@ param(
     [Parameter(Mandatory)][string]$OutDir,
     [string]$Api = 'https://tdx.transportdata.tw/api/basic/v3/Rail/TRA/TrainLiveBoard?$format=JSON',
     [string]$TokenUrl = 'https://tdx.transportdata.tw/auth/realms/TDXConnect/protocol/openid-connect/token',
-    [int]$MonthlyLimit = 2800
+    [int]$MonthlyLimit = 2800,
+    # Two timers start this script. A second start shortly after the first does not read TDX again.
+    [int]$MinimumMinutes = 10
 )
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
@@ -25,6 +27,13 @@ function Read-Time($text) {
     # A time without an offset is Taiwan time.
     if ("$text" -notmatch '(Z|[+-]\d\d:?\d\d)$') { $text = "$text+08:00" }
     if ([DateTimeOffset]::TryParse("$text", [Globalization.CultureInfo]::InvariantCulture, 'None', [ref]$value)) { $value.ToOffset($zone) }
+}
+
+$last = Join-Path $live 'tra.json'
+if (Test-Path $last) {
+    $written = [regex]::Match((Get-Content $last -Raw), '"generatedAt":"([^"]+)"').Groups[1].Value
+    $at = Read-Time $written
+    if ($at -and $at -le $now -and $at -gt $now.AddMinutes(-$MinimumMinutes)) { Write-Host "Read at $written. Nothing was requested."; exit 0 }
 }
 
 # Stop before the free monthly amount is used up.
